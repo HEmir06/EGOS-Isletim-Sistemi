@@ -1,0 +1,1218 @@
+﻿<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<title>EGOS</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+  * { margin:0; padding:0; box-sizing:border-box; user-select:none; }
+  body { font-family: 'Inter', sans-serif; width:100vw; height:100vh; overflow:hidden; background:#1a0050; }
+
+  /* DESKTOP */
+  #desktop {
+    width:100%; height:100%;
+    background: radial-gradient(ellipse at 30% 40%, #2d1b8e 0%, #1a0a6e 40%, #0d0540 100%);
+    position:relative;
+  }
+
+  /* SIDEBAR DOCK */
+  #sidebar {
+    position:absolute; left:0; top:0; bottom:0;
+    width:72px;
+    background: rgba(10,5,40,0.7);
+    backdrop-filter: blur(20px);
+    border-right: 1px solid rgba(150,120,255,0.3);
+    display:flex; flex-direction:column; align-items:center;
+    padding: 16px 0; gap:6px; z-index:100;
+  }
+  .dock-icon {
+    width:48px; height:48px;
+    border-radius:12px;
+    display:flex; flex-direction:column; align-items:center; justify-content:center;
+    cursor:pointer; transition:all 0.2s;
+    position:relative;
+  }
+  .dock-icon:hover { background:rgba(150,120,255,0.2); transform:scale(1.1); }
+  .dock-icon:active { transform:scale(0.95); }
+  .dock-icon svg { width:26px; height:26px; }
+  .dock-label {
+    font-size:8px; color:rgba(200,180,255,0.8); margin-top:3px;
+    text-align:center; line-height:1.1; font-weight:500;
+    letter-spacing:0.3px;
+  }
+  .dock-sep { width:36px; height:1px; background:rgba(150,120,255,0.25); margin:4px 0; }
+
+  /* TASKBAR */
+  #taskbar {
+    position:absolute; bottom:0; left:72px; right:0; height:42px;
+    background: rgba(10,5,40,0.85);
+    backdrop-filter: blur(20px);
+    border-top: 1px solid rgba(150,120,255,0.25);
+    display:flex; align-items:center; padding:0 16px;
+    z-index:100;
+  }
+  #taskbar-apps { display:flex; gap:8px; flex:1; }
+  .tb-app {
+    height:28px; padding:0 12px;
+    background:rgba(150,120,255,0.15);
+    border:1px solid rgba(150,120,255,0.3);
+    border-radius:6px; color:rgba(220,200,255,0.9);
+    font-size:11px; font-weight:500;
+    display:flex; align-items:center; gap:6px;
+    cursor:pointer; transition:all 0.15s;
+  }
+  .tb-app:hover { background:rgba(150,120,255,0.3); }
+  .tb-app.active { background:rgba(150,120,255,0.35); border-color:rgba(180,150,255,0.6); }
+  #taskbar-clock { color:rgba(200,180,255,0.9); font-size:12px; font-weight:500; min-width:100px; text-align:right; cursor:pointer; padding:4px 8px; border-radius:6px; transition:background 0.15s; }
+  #taskbar-clock:hover { background:rgba(150,120,255,0.2); }
+  #taskbar-status { display:flex; gap:8px; align-items:center; margin-left:12px; }
+  .status-icon { width:16px; height:16px; opacity:0.7; }
+  #battery-popup {
+    position:absolute; bottom:50px; right:8px;
+    background:rgba(15,10,50,0.97); border:1px solid rgba(150,120,255,0.4);
+    border-radius:12px; padding:16px; min-width:220px;
+    backdrop-filter:blur(20px); color:#e0d0ff; font-size:12px;
+    z-index:9999; display:none; box-shadow:0 8px 32px rgba(0,0,0,0.5);
+  }
+  #battery-popup h3 { color:#aa88ff; margin-bottom:10px; font-size:13px; }
+  .bat-row { display:flex; justify-content:space-between; margin-bottom:6px; }
+  .bat-val { color:#00ff88; font-weight:600; }
+  .bat-bar-wrap { height:8px; background:#333; border-radius:4px; margin:8px 0; overflow:hidden; }
+  .bat-bar-fill { height:100%; border-radius:4px; background:linear-gradient(90deg,#00cc66,#00ff88); transition:width 0.5s; }
+
+  /* WINDOWS */
+  .os-window {
+    position:absolute;
+    background:#fff;
+    border-radius:10px;
+    box-shadow: 0 24px 80px rgba(0,0,0,0.6), 0 0 0 1px rgba(150,120,255,0.2);
+    display:flex; flex-direction:column;
+    overflow:hidden; min-width:360px; min-height:200px;
+    z-index:200;
+  }
+  .os-window.hidden { display:none; }
+  .win-titlebar {
+    height:36px; background:#f0f0f0;
+    display:flex; align-items:center; padding:0 12px;
+    cursor:move; flex-shrink:0;
+    border-bottom:1px solid #ddd;
+  }
+  .win-title { font-size:12px; font-weight:600; color:#333; flex:1; }
+  .win-controls { display:flex; gap:6px; align-items:center; }
+  .wc { width:16px; height:16px; border-radius:50%; cursor:pointer; border:none; display:flex; align-items:center; justify-content:center; font-size:10px; font-weight:bold; color:rgba(0,0,0,0.5); transition:all 0.15s; }
+  .wc-close { background:#ff5f57; }
+  .wc-min { background:#ffbd2e; }
+  .wc-max { background:#28c840; }
+  .wc-close:hover { background:#ff2020; color:#fff; }
+  .wc-min:hover { background:#e6a800; color:#fff; }
+  .wc-max:hover { background:#13a529; color:#fff; }
+  .win-content { flex:1; overflow:auto; }
+
+  /* TERMINAL */
+  #terminal-content {
+    background:#1a1a1a; color:#00ff88;
+    font-family:'Courier New',monospace; font-size:13px;
+    padding:12px; height:100%; min-height:300px;
+  }
+  .term-line { margin-bottom:4px; }
+  .term-prompt { color:#7b7bff; }
+  #term-input-line { display:flex; align-items:center; margin-top:4px; }
+  #term-input {
+    background:transparent; border:none; outline:none;
+    color:#00ff88; font-family:'Courier New',monospace; font-size:13px;
+    flex:1; caret-color:#00ff88;
+  }
+
+  /* BROWSER */
+  #browser-content { display:flex; flex-direction:column; height:100%; background:#fff; }
+  #browser-bar {
+    display:flex; align-items:center; gap:8px; padding:8px;
+    background:#f1f3f4; border-bottom:1px solid #ddd;
+  }
+  .browser-nav-btn { background:none; border:none; cursor:pointer; color:#555; font-size:16px; }
+  #browser-url {
+    flex:1; padding:5px 10px; border:1px solid #ddd; border-radius:20px;
+    font-size:12px; outline:none; background:#fff;
+  }
+  .browser-go { padding:5px 12px; background:#4285f4; color:#fff; border:none; border-radius:14px; cursor:pointer; font-size:12px; }
+  #browser-tabs { display:flex; gap:0; background:#dfe1e5; padding:4px 4px 0; }
+  .btab {
+    padding:4px 16px; background:#f1f3f4; border-radius:8px 8px 0 0;
+    font-size:11px; cursor:pointer; border:1px solid #ccc; border-bottom:none;
+  }
+  .btab.active { background:#fff; }
+  #browser-frame { flex:1; display:flex; align-items:center; justify-content:center; background:#f8f9fa; flex-direction:column; gap:12px; }
+  .browser-shortcuts { display:flex; gap:12px; }
+  .bshort { display:flex; flex-direction:column; align-items:center; gap:6px; cursor:pointer; }
+  .bshort-icon { width:48px; height:48px; border-radius:12px; display:flex; align-items:center; justify-content:center; font-size:24px; }
+  .bshort-label { font-size:11px; color:#555; }
+
+  /* SETTINGS */
+  #settings-content { display:flex; height:100%; }
+  #settings-sidebar { width:180px; background:#f5f5f5; border-right:1px solid #ddd; padding:8px 0; }
+  .settings-item {
+    padding:10px 16px; font-size:12px; cursor:pointer; color:#333;
+    display:flex; align-items:center; gap:8px; font-weight:500;
+  }
+  .settings-item:hover { background:#ebebeb; }
+  .settings-item.active { background:#e3e3ff; color:#5533ff; border-right:3px solid #5533ff; }
+  #settings-main { flex:1; padding:24px; overflow-y:auto; }
+  #settings-main h2 { font-size:16px; font-weight:700; margin-bottom:4px; color:#222; }
+  #settings-main p { font-size:12px; color:#666; margin-bottom:20px; }
+  .wp-grid { display:grid; grid-template-columns:repeat(4,1fr); gap:12px; margin-bottom:20px; }
+  .wp-item {
+    height:64px; border-radius:8px; cursor:pointer;
+    border:3px solid transparent; transition:all 0.15s;
+    position:relative; overflow:hidden;
+  }
+  .wp-item:hover { transform:scale(1.05); }
+  .wp-item.selected { border-color:#5533ff; }
+  .wp-label {
+    position:absolute; bottom:0; left:0; right:0;
+    background:rgba(0,0,0,0.5); color:#fff;
+    font-size:9px; padding:2px 4px; font-weight:600;
+  }
+  .wp-btn-row { display:flex; gap:8px; align-items:center; }
+  .wp-btn { padding:7px 18px; border:none; border-radius:6px; cursor:pointer; font-size:12px; font-weight:600; }
+  .wp-btn-apply { background:#5533ff; color:#fff; }
+  .wp-btn-cancel { background:#eee; color:#333; }
+
+  /* SYSINFO */
+  #sysinfo-content { padding:20px; background:#1a1a1a; color:#e0e0e0; font-family:'Courier New',monospace; font-size:12px; height:100%; }
+  .si-row { display:flex; margin-bottom:10px; }
+  .si-key { color:#7b7bff; width:160px; font-weight:bold; }
+  .si-val { color:#00ff88; }
+  .si-bar { height:8px; border-radius:4px; background:#333; margin:4px 0 10px; overflow:hidden; }
+  .si-bar-fill { height:100%; background:linear-gradient(90deg,#7b7bff,#00ff88); border-radius:4px; }
+
+  /* CALCULATOR */
+  #calc-content { background:#1c1c2e; padding:16px; height:100%; }
+  #calc-display { background:#0d0d1a; color:#fff; font-size:28px; text-align:right; padding:12px 16px; border-radius:8px; margin-bottom:12px; min-height:60px; word-break:break-all; }
+  #calc-display .calc-sub { font-size:13px; color:#888; display:block; min-height:18px; }
+  .calc-grid { display:grid; grid-template-columns:repeat(4,1fr); gap:8px; }
+  .calc-btn { padding:14px; border:none; border-radius:8px; font-size:16px; cursor:pointer; font-weight:600; transition:all 0.1s; }
+  .calc-btn:active { transform:scale(0.93); }
+  .calc-num { background:#2a2a40; color:#eee; }
+  .calc-num:hover { background:#3a3a55; }
+  .calc-op { background:#6644cc; color:#fff; }
+  .calc-op:hover { background:#7755dd; }
+  .calc-eq { background:#5533ff; color:#fff; grid-column:span 2; }
+  .calc-eq:hover { background:#6644ff; }
+  .calc-clear { background:#cc3344; color:#fff; }
+  .calc-clear:hover { background:#dd4455; }
+  .calc-zero { grid-column:span 2; }
+
+  /* FILE MANAGER */
+  #files-toolbar { display:flex; align-items:center; gap:6px; padding:6px 10px; background:#1e1e2e; border-bottom:1px solid #333; }
+  #files-path { flex:1; padding:5px 10px; border:1px solid #444; border-radius:20px; font-size:12px; background:#2a2a3e; color:#ccc; }
+  .files-nav-btn { background:#2a2a3e; border:1px solid #444; color:#aaa; padding:4px 10px; border-radius:6px; cursor:pointer; font-size:13px; }
+  .files-nav-btn:hover { background:#3a3a55; color:#fff; }
+  #files-left { width:170px; background:#141420; border-right:1px solid #2a2a3e; padding:12px 8px; flex-shrink:0; }
+  .fleft-section { font-size:10px; color:#666; font-weight:700; letter-spacing:1px; text-transform:uppercase; padding:4px 8px 6px; margin-top:8px; }
+  .ftree-item { padding:7px 10px; border-radius:8px; cursor:pointer; display:flex; align-items:center; gap:8px; font-size:12px; color:#aaa; transition:all 0.15s; }
+  .ftree-item:hover { background:#2a2a3e; color:#ddd; }
+  .ftree-item.active { background:linear-gradient(135deg,rgba(85,51,255,0.3),rgba(170,102,255,0.2)); color:#bb99ff; font-weight:600; border:1px solid rgba(150,100,255,0.3); }
+  #files-main { flex:1; display:flex; flex-direction:column; background:#11111e; overflow:hidden; }
+  #files-breadcrumb { padding:8px 14px; font-size:11px; color:#666; background:#141420; border-bottom:1px solid #222; display:flex; gap:4px; align-items:center; }
+  .fbcrumb { color:#7b7bff; cursor:pointer; } .fbcrumb:hover { text-decoration:underline; }
+  .fgrid { display:grid; grid-template-columns:repeat(auto-fill,minmax(90px,1fr)); gap:4px; padding:12px; overflow-y:auto; flex:1; }
+  .fitem { display:flex; flex-direction:column; align-items:center; gap:5px; cursor:pointer; padding:10px 6px; border-radius:10px; transition:all 0.15s; border:1px solid transparent; }
+  .fitem:hover { background:rgba(100,80,255,0.15); border-color:rgba(100,80,255,0.3); }
+  .fitem:active { background:rgba(100,80,255,0.3); transform:scale(0.96); }
+  .ficon { font-size:36px; filter:drop-shadow(0 2px 4px rgba(0,0,0,0.5)); }
+  .fname { font-size:10px; text-align:center; color:#bbb; word-break:break-all; line-height:1.3; max-width:80px; }
+  #files-statusbar { padding:5px 14px; background:#141420; border-top:1px solid #222; font-size:11px; color:#555; display:flex; justify-content:space-between; }
+
+  /* NOTEPAD */
+  #notepad-content { display:flex; flex-direction:column; height:100%; background:#1e1e2e; }
+  #notepad-toolbar { display:flex; gap:6px; padding:6px 10px; background:#141420; border-bottom:1px solid #333; flex-wrap:wrap; }
+  .np-btn { background:#2a2a3e; border:1px solid #444; color:#bbb; padding:4px 10px; border-radius:5px; cursor:pointer; font-size:11px; font-weight:600; }
+  .np-btn:hover { background:#3a3a55; color:#fff; }
+  #notepad-area { flex:1; background:#1e1e2e; color:#e0e0f0; font-family:'Courier New',monospace; font-size:13px; padding:16px; border:none; outline:none; resize:none; line-height:1.6; }
+  #notepad-area::placeholder { color:#444; }
+  #notepad-statusbar { padding:4px 14px; background:#141420; border-top:1px solid #333; font-size:10px; color:#555; display:flex; gap:16px; }
+
+  /* TASK MANAGER */
+  #tasks-content { background:#1a1a2e; color:#e0e0f0; font-family:'Courier New',monospace; font-size:12px; height:100%; display:flex; flex-direction:column; }
+  #tasks-tabs { display:flex; background:#0d0d1a; border-bottom:1px solid #333; }
+  .ttab { padding:8px 16px; cursor:pointer; color:#888; font-size:12px; border-bottom:2px solid transparent; }
+  .ttab.active { color:#aa88ff; border-bottom-color:#aa88ff; }
+  #tasks-body { flex:1; overflow-y:auto; padding:12px; }
+  .tasks-meters { display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-bottom:16px; }
+  .meter-card { background:#0d0d1a; border-radius:8px; padding:12px; border:1px solid #333; }
+  .meter-title { color:#aa88ff; font-weight:bold; margin-bottom:8px; }
+  .meter-val { color:#00ff88; font-size:20px; font-weight:bold; margin-bottom:6px; }
+  .mbar { height:6px; background:#333; border-radius:3px; overflow:hidden; }
+  .mbar-fill { height:100%; border-radius:3px; transition:width 0.8s; }
+  .proc-table { width:100%; border-collapse:collapse; font-size:11px; }
+  .proc-table th { text-align:left; padding:6px 8px; background:#0d0d1a; color:#aa88ff; border-bottom:1px solid #333; position:sticky; top:0; }
+  .proc-table td { padding:5px 8px; border-bottom:1px solid #1a1a2e; }
+  .proc-table tr:hover td { background:#1e1e3a; }
+
+  /* LOCK SCREEN */
+  #lock-screen {
+    position:fixed; inset:0; z-index:99999;
+    background:radial-gradient(ellipse at 30% 30%, #1a0a6e, #0d0540 60%, #000);
+    display:none; flex-direction:column; align-items:center; justify-content:center;
+  }
+  #lock-screen.visible { display:flex; }
+  #lock-time { font-size:72px; font-weight:200; color:#fff; letter-spacing:4px; line-height:1; }
+  #lock-date { color:rgba(200,180,255,0.7); font-size:18px; margin-bottom:48px; }
+  #lock-box { background:rgba(255,255,255,0.08); backdrop-filter:blur(20px); border:1px solid rgba(255,255,255,0.15); border-radius:16px; padding:32px; display:flex; flex-direction:column; align-items:center; gap:16px; min-width:300px; }
+  #lock-avatar { width:72px; height:72px; border-radius:50%; background:linear-gradient(135deg,#7b7bff,#aa66ff); display:flex; align-items:center; justify-content:center; font-size:32px; }
+  #lock-user { color:#fff; font-size:16px; font-weight:600; }
+  #lock-pass { width:100%; padding:10px 16px; border-radius:8px; border:1px solid rgba(255,255,255,0.3); background:rgba(255,255,255,0.1); color:#fff; font-size:14px; text-align:center; outline:none; letter-spacing:4px; }
+  #lock-pass::placeholder { letter-spacing:0; color:rgba(255,255,255,0.4); }
+  #lock-pass:focus { border-color:rgba(150,120,255,0.8); background:rgba(255,255,255,0.15); }
+  #lock-btn { width:100%; padding:10px; background:linear-gradient(135deg,#5533ff,#aa66ff); border:none; border-radius:8px; color:#fff; font-size:14px; font-weight:600; cursor:pointer; }
+  #lock-btn:hover { filter:brightness(1.1); }
+  #lock-err { color:#ff5555; font-size:12px; display:none; }
+  #lock-hint { color:rgba(200,180,255,0.5); font-size:11px; }  
+
+  /* BOOT SCREEN */
+  #boot-screen {
+    position:fixed; inset:0; background:#0d0540;
+    display:flex; flex-direction:column; align-items:center; justify-content:center;
+    z-index:9999; transition:opacity 0.6s;
+  }
+  .boot-logo { font-size:48px; font-weight:800; color:#fff; letter-spacing:4px; margin-bottom:12px; }
+  .boot-sub { color:rgba(200,180,255,0.7); font-size:14px; margin-bottom:40px; }
+  .boot-bar { width:280px; height:4px; background:rgba(255,255,255,0.15); border-radius:2px; overflow:hidden; }
+  .boot-fill { height:100%; background:linear-gradient(90deg,#7b7bff,#aa66ff); border-radius:2px; animation:load 2s ease forwards; }
+  @keyframes load { from{width:0} to{width:100%} }
+  .boot-status { color:rgba(180,160,255,0.7); font-size:12px; margin-top:12px; }
+</style>
+</head>
+<body>
+
+<!-- BOOT SCREEN -->
+<div id="boot-screen">
+  <div class="boot-logo">EGOS</div>
+  <div class="boot-sub">İşletim Sistemi Başlatılıyor...</div>
+  <div class="boot-bar"><div class="boot-fill"></div></div>
+  <div class="boot-status" id="boot-status">Çekirdek yükleniyor...</div>
+</div>
+
+<!-- DESKTOP -->
+<div id="desktop">
+  <!-- SIDEBAR -->
+  <div id="sidebar">
+    <!-- Logo -->
+    <div style="margin-bottom:10px;">
+      <svg width="36" height="36" viewBox="0 0 36 36">
+        <rect x="2" y="2" width="14" height="14" rx="3" fill="#ff4444"/>
+        <rect x="20" y="2" width="14" height="14" rx="3" fill="#44ff44"/>
+        <rect x="2" y="20" width="14" height="14" rx="3" fill="#4444ff"/>
+        <rect x="20" y="20" width="14" height="14" rx="3" fill="#ffff44"/>
+      </svg>
+    </div>
+    <div class="dock-sep"></div>
+
+    <!-- Sistem Tarayıcı -->
+    <div class="dock-icon" onclick="openWindow('browser')" title="Sistem Tarayıcısı">
+      <svg viewBox="0 0 24 24" fill="none" stroke="rgba(220,200,255,0.9)" stroke-width="1.8">
+        <circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/>
+        <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/>
+      </svg>
+      <div class="dock-label">Sistem<br>Tarayıcı</div>
+    </div>
+
+    <!-- Terminal -->
+    <div class="dock-icon" onclick="openWindow('terminal')" title="Sistem Terminali">
+      <svg viewBox="0 0 24 24" fill="none" stroke="rgba(220,200,255,0.9)" stroke-width="1.8">
+        <polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/>
+      </svg>
+      <div class="dock-label">Sistem<br>Terminali</div>
+    </div>
+
+    <!-- Ayarlar -->
+    <div class="dock-icon" onclick="openWindow('settings')" title="Ayarlar">
+      <svg viewBox="0 0 24 24" fill="none" stroke="rgba(220,200,255,0.9)" stroke-width="1.8">
+        <circle cx="12" cy="12" r="3"/>
+        <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+      </svg>
+      <div class="dock-label">Ayarlar</div>
+    </div>
+
+    <!-- Sistem Hakkında -->
+    <div class="dock-icon" onclick="openWindow('sysinfo')" title="Sistem Hakkında">
+      <svg viewBox="0 0 24 24" fill="none" stroke="rgba(220,200,255,0.9)" stroke-width="1.8">
+        <circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/>
+        <line x1="12" y1="16" x2="12.01" y2="16"/>
+      </svg>
+      <div class="dock-label">Sistem<br>Hakkında</div>
+    </div>
+
+    <div class="dock-sep"></div>
+
+    <!-- Hesap Makinesi -->
+    <div class="dock-icon" onclick="openWindow('calc')" title="Hesap Makinesi">
+      <svg viewBox="0 0 24 24" fill="none" stroke="rgba(220,200,255,0.9)" stroke-width="1.8">
+        <rect x="4" y="2" width="16" height="20" rx="2"/>
+        <line x1="8" y1="6" x2="16" y2="6"/>
+        <circle cx="8" cy="10" r="1" fill="rgba(220,200,255,0.9)"/>
+        <circle cx="12" cy="10" r="1" fill="rgba(220,200,255,0.9)"/>
+        <circle cx="16" cy="10" r="1" fill="rgba(220,200,255,0.9)"/>
+        <circle cx="8" cy="14" r="1" fill="rgba(220,200,255,0.9)"/>
+        <circle cx="12" cy="14" r="1" fill="rgba(220,200,255,0.9)"/>
+        <rect x="14" y="13" width="4" height="6" rx="1" fill="rgba(220,200,255,0.5)"/>
+      </svg>
+      <div class="dock-label">Hesap<br>Mak.</div>
+    </div>
+
+    <!-- Dosya Yöneticisi -->
+    <div class="dock-icon" onclick="openWindow('files')" title="Dosya Yöneticisi">
+      <svg viewBox="0 0 24 24" fill="none" stroke="rgba(220,200,255,0.9)" stroke-width="1.8">
+        <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/>
+      </svg>
+      <div class="dock-label">Dosyalar</div>
+    </div>
+
+    <!-- Görev Yöneticisi -->
+    <div class="dock-icon" onclick="openWindow('tasks')" title="Görev Yöneticisi">
+      <svg viewBox="0 0 24 24" fill="none" stroke="rgba(220,200,255,0.9)" stroke-width="1.8">
+        <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/>
+      </svg>
+      <div class="dock-label">Görev<br>Yön.</div>
+    </div>
+
+    <!-- Not Defteri -->
+    <div class="dock-icon" onclick="openWindow('notepad')" title="Not Defteri">
+      <svg viewBox="0 0 24 24" fill="none" stroke="rgba(220,200,255,0.9)" stroke-width="1.8">
+        <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+        <polyline points="14 2 14 8 20 8"/>
+        <line x1="16" y1="13" x2="8" y2="13"/>
+        <line x1="16" y1="17" x2="8" y2="17"/>
+      </svg>
+      <div class="dock-label">Not<br>Defteri</div>
+    </div>
+
+    <div class="dock-sep"></div>
+
+    <!-- Kilitle -->
+    <div class="dock-icon" onclick="lockScreen()" title="Ekranı Kilitle">
+      <svg viewBox="0 0 24 24" fill="none" stroke="rgba(220,200,255,0.9)" stroke-width="1.8">
+        <rect x="3" y="11" width="18" height="11" rx="2"/>
+        <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+      </svg>
+      <div class="dock-label">Kilitle</div>
+    </div>
+  </div>
+
+  <!-- TASKBAR -->
+  <div id="taskbar">
+    <div id="taskbar-apps"></div>
+    <div id="taskbar-status">
+      <svg class="status-icon" viewBox="0 0 24 24" fill="none" stroke="rgba(200,180,255,0.8)" stroke-width="2">
+        <path d="M5 12.55a11 11 0 0 1 14.08 0M1.42 9a16 16 0 0 1 21.16 0M8.53 16.11a6 6 0 0 1 6.95 0M12 20h.01"/>
+      </svg>
+    </div>
+    <div id="taskbar-clock" onclick="toggleBattery()"></div>
+  </div>
+  <!-- BATTERY POPUP -->
+  <div id="battery-popup">
+    <h3>⚡ Sistem Durumu</h3>
+    <div class="bat-row"><span>🔋 Pil Durumu</span><span class="bat-val" id="bat-pct">—</span></div>
+    <div class="bat-bar-wrap"><div class="bat-bar-fill" id="bat-bar" style="width:0%"></div></div>
+    <div class="bat-row"><span>🔌 Şarj</span><span class="bat-val" id="bat-charging">—</span></div>
+    <div class="bat-row"><span>💾 Bellek</span><span class="bat-val" id="bat-mem">${Math.round(performance.memory?.usedJSHeapSize/1048576||32)} MB</span></div>
+    <div class="bat-row"><span>📅 Tarih</span><span class="bat-val" id="bat-date">—</span></div>
+    <div class="bat-row"><span>⏱ Uptime</span><span class="bat-val" id="bat-uptime">—</span></div>
+  </div>
+
+  <!-- TERMINAL WINDOW -->
+  <div class="os-window hidden" id="win-terminal" style="left:100px;top:60px;width:600px;height:380px;">
+    <div class="win-titlebar" id="tb-terminal">
+      <div class="win-controls">
+        <button class="wc wc-close" onclick="closeWindow('terminal')">✕</button>
+        <button class="wc wc-min" onclick="minimizeWindow('terminal')">−</button>
+        <button class="wc wc-max">+</button>
+      </div>
+      <div class="win-title" style="margin-left:8px;">Terminal — bash</div>
+    </div>
+    <div class="win-content" id="terminal-content">
+      <div class="term-line"><span style="color:#7b7bff">winos@EGOS</span>:<span style="color:#00aaff">~</span>$ echo "Hoş geldin EGOS!"</div>
+      <div class="term-line" style="color:#eee">Hoş geldin EGOS!</div>
+      <div class="term-line"><span style="color:#7b7bff">winos@EGOS</span>:<span style="color:#00aaff">~</span>$ uname -a</div>
+      <div class="term-line" style="color:#eee">EGOS 1.0.0 EGOS-Kernel #1 SMP x86_64</div>
+      <div class="term-line"><span style="color:#7b7bff">winos@EGOS</span>:<span style="color:#00aaff">~</span>$ </div>
+      <div id="term-input-line">
+        <span class="term-prompt">winos@EGOS:~$ </span>
+        <input id="term-input" autofocus spellcheck="false" onkeydown="handleTermInput(event)">
+      </div>
+    </div>
+  </div>
+
+  <!-- BROWSER WINDOW -->
+  <div class="os-window hidden" id="win-browser" style="left:120px;top:50px;width:780px;height:520px;">
+    <div class="win-titlebar" id="tb-browser">
+      <div class="win-controls">
+        <button class="wc wc-close" onclick="closeWindow('browser')">✕</button>
+        <button class="wc wc-min" onclick="minimizeWindow('browser')">−</button>
+        <button class="wc wc-max">+</button>
+      </div>
+      <div style="flex:1; margin-left:8px;">
+        <div id="browser-tabs">
+          <div class="btab active">İnternet Tarayıcı</div>
+        </div>
+      </div>
+    </div>
+    <div class="win-content" id="browser-content">
+      <div id="browser-bar">
+        <button class="browser-nav-btn" onclick="browserBack()">←</button>
+        <button class="browser-nav-btn" onclick="browserForward()">→</button>
+        <button class="browser-nav-btn" onclick="browserReload()">↺</button>
+        <input id="browser-url" type="text" value="" placeholder="Ara veya adres gir... (Enter)" onkeydown="if(event.key==='Enter') browserGo()">
+        <button class="browser-go" onclick="browserGo()">Git</button>
+      </div>
+      <iframe id="browser-iframe" style="width:100%;flex:1;border:none;display:none;"></iframe>
+      <div id="browser-frame">
+        <div style="color:#888;font-size:13px;margin-bottom:16px;">Hızlı Erişim</div>
+        <div class="browser-shortcuts">
+          <div class="bshort" onclick="browserNav('https://google.com')"><div class="bshort-icon" style="background:#4285f4">🔍</div><div class="bshort-label">Google</div></div>
+          <div class="bshort" onclick="browserNav('https://youtube.com')"><div class="bshort-icon" style="background:#ff3333">▶</div><div class="bshort-label">YouTube</div></div>
+          <div class="bshort" onclick="browserNav('https://github.com')"><div class="bshort-icon" style="background:#333">🐙</div><div class="bshort-label">GitHub</div></div>
+          <div class="bshort" onclick="browserNav('https://wikipedia.org')"><div class="bshort-icon" style="background:#eee;color:#333">W</div><div class="bshort-label">Wikipedia</div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SETTINGS WINDOW -->
+  <div class="os-window hidden" id="win-settings" style="left:180px;top:80px;width:560px;height:400px;">
+    <div class="win-titlebar" id="tb-settings">
+      <div class="win-controls">
+        <button class="wc wc-close" onclick="closeWindow('settings')">✕</button>
+        <button class="wc wc-min" onclick="minimizeWindow('settings')">−</button>
+        <button class="wc wc-max">+</button>
+      </div>
+      <div class="win-title" style="margin-left:8px;">⚙ Ayarlar</div>
+    </div>
+    <div class="win-content" id="settings-content">
+      <div id="settings-sidebar">
+        <div class="settings-item active" onclick="setSettingsPage('wallpaper',this)">🖼 Duvar Kağıdı</div>
+        <div class="settings-item" onclick="setSettingsPage('theme',this)">🎨 Tema</div>
+        <div class="settings-item" onclick="setSettingsPage('other',this)">📁 Diğer</div>
+        <div class="settings-item" onclick="setSettingsPage('about',this)">ℹ Hakkımda</div>
+      </div>
+      <div id="settings-main">
+        <h2>Duvar Kağıdı Seç</h2>
+        <p>Bir duvar kağıdı seçerek masaüstünüzün arka planını değiştirebilirsiniz.</p>
+        <div class="wp-grid">
+          <div class="wp-item selected" style="background:radial-gradient(ellipse at 30% 40%,#2d1b8e,#1a0a6e,#0d0540)" onclick="selectWp(this,'radial-gradient(ellipse at 30% 40%,#2d1b8e,#1a0a6e,#0d0540)')"><div class="wp-label">Varsayılan</div></div>
+          <div class="wp-item" style="background:linear-gradient(135deg,#0f2027,#203a43,#2c5364)" onclick="selectWp(this,'linear-gradient(135deg,#0f2027,#203a43,#2c5364)')"><div class="wp-label">Okyanus</div></div>
+          <div class="wp-item" style="background:linear-gradient(135deg,#1a1a2e,#16213e,#0f3460)" onclick="selectWp(this,'linear-gradient(135deg,#1a1a2e,#16213e,#0f3460)')"><div class="wp-label">Gece Mavisi</div></div>
+          <div class="wp-item" style="background:linear-gradient(135deg,#134e5e,#71b280)" onclick="selectWp(this,'linear-gradient(135deg,#134e5e,#71b280)')"><div class="wp-label">Deniz Yeşili</div></div>
+          <div class="wp-item" style="background:linear-gradient(135deg,#c94b4b,#4b134f)" onclick="selectWp(this,'linear-gradient(135deg,#c94b4b,#4b134f)')"><div class="wp-label">Kan Kırmızısı</div></div>
+          <div class="wp-item" style="background:linear-gradient(135deg,#e96c7a,#a855a3,#6c63ff)" onclick="selectWp(this,'linear-gradient(135deg,#e96c7a,#a855a3,#6c63ff)')"><div class="wp-label">Gece Batısı</div></div>
+          <div class="wp-item" style="background:linear-gradient(135deg,#1565c0,#42a5f5)" onclick="selectWp(this,'linear-gradient(135deg,#1565c0,#42a5f5)')"><div class="wp-label">Açık Mavi</div></div>
+          <div class="wp-item" style="background:linear-gradient(135deg,#f39c12,#f1c40f)" onclick="selectWp(this,'linear-gradient(135deg,#f39c12,#f1c40f)')"><div class="wp-label">Altın</div></div>
+        </div>
+        <div class="wp-btn-row">
+          <span style="font-size:12px;color:#666;flex:1;">Özel Renk:</span>
+          <input type="color" id="customColor" value="#2d1b8e" style="width:36px;height:28px;border:none;cursor:pointer;border-radius:4px;">
+          <button class="wp-btn wp-btn-cancel" onclick="closeWindow('settings')">İptal</button>
+          <button class="wp-btn wp-btn-apply" onclick="applyWallpaper()">Uygula</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SYSINFO WINDOW -->
+  <div class="os-window hidden" id="win-sysinfo" style="left:200px;top:100px;width:460px;height:380px;">
+    <div class="win-titlebar" id="tb-sysinfo">
+      <div class="win-controls">
+        <button class="wc wc-close" onclick="closeWindow('sysinfo')">✕</button>
+        <button class="wc wc-min" onclick="minimizeWindow('sysinfo')">−</button>
+        <button class="wc wc-max">+</button>
+      </div>
+      <div class="win-title" style="margin-left:8px;">ℹ Sistem Bilgisi</div>
+    </div>
+    <div class="win-content" id="sysinfo-content">
+      <div style="color:#7b7bff;font-size:18px;font-weight:bold;margin-bottom:16px;">⬡ EGOS Sistem</div>
+      <div class="si-row"><div class="si-key">İşletim Sistemi</div><div class="si-val">EGOS 1.0.0</div></div>
+      <div class="si-row"><div class="si-key">Çekirdek</div><div class="si-val">EGOS-Kernel 1.0</div></div>
+      <div class="si-row"><div class="si-key">Mimari</div><div class="si-val">x86_64</div></div>
+      <div class="si-row"><div class="si-key">Geliştirici</div><div class="si-val">Emir</div></div>
+      <div class="si-row"><div class="si-key">Bellek (RAM)</div><div class="si-val">1024 MB</div></div>
+      <div class="si-bar"><div class="si-bar-fill" style="width:42%"></div></div>
+      <div class="si-row"><div class="si-key">CPU</div><div class="si-val">x86_64 Compat.</div></div>
+      <div class="si-bar"><div class="si-bar-fill" style="width:28%;background:linear-gradient(90deg,#ff7b7b,#ffaa00)"></div></div>
+      <div class="si-row"><div class="si-key">Uptime</div><div class="si-val" id="si-uptime">0:00:00</div></div>
+      <div class="si-row"><div class="si-key">Sürüm</div><div class="si-val" id="si-date">—</div></div>
+    </div>
+  </div>
+
+  <!-- CALCULATOR WINDOW -->
+  <div class="os-window hidden" id="win-calc" style="left:150px;top:80px;width:300px;height:440px;">
+    <div class="win-titlebar" id="tb-calc">
+      <div class="win-controls">
+        <button class="wc wc-close" onclick="closeWindow('calc')">✕</button>
+        <button class="wc wc-min" onclick="minimizeWindow('calc')">−</button>
+        <button class="wc wc-max">+</button>
+      </div>
+      <div class="win-title" style="margin-left:8px;">🔢 Hesap Makinesi</div>
+    </div>
+    <div class="win-content" id="calc-content">
+      <div id="calc-display">
+        <span class="calc-sub" id="calc-sub"></span>
+        <span id="calc-main">0</span>
+      </div>
+      <div class="calc-grid">
+        <button class="calc-btn calc-clear" onclick="calcClear()">AC</button>
+        <button class="calc-btn calc-num" onclick="calcSign()">+/−</button>
+        <button class="calc-btn calc-num" onclick="calcPct()">%</button>
+        <button class="calc-btn calc-op" onclick="calcOp('÷')">÷</button>
+        <button class="calc-btn calc-num" onclick="calcNum('7')">7</button>
+        <button class="calc-btn calc-num" onclick="calcNum('8')">8</button>
+        <button class="calc-btn calc-num" onclick="calcNum('9')">9</button>
+        <button class="calc-btn calc-op" onclick="calcOp('×')">×</button>
+        <button class="calc-btn calc-num" onclick="calcNum('4')">4</button>
+        <button class="calc-btn calc-num" onclick="calcNum('5')">5</button>
+        <button class="calc-btn calc-num" onclick="calcNum('6')">6</button>
+        <button class="calc-btn calc-op" onclick="calcOp('−')">−</button>
+        <button class="calc-btn calc-num" onclick="calcNum('1')">1</button>
+        <button class="calc-btn calc-num" onclick="calcNum('2')">2</button>
+        <button class="calc-btn calc-num" onclick="calcNum('3')">3</button>
+        <button class="calc-btn calc-op" onclick="calcOp('+')">+</button>
+        <button class="calc-btn calc-num calc-zero" onclick="calcNum('0')">0</button>
+        <button class="calc-btn calc-num" onclick="calcDot()">,</button>
+        <button class="calc-btn calc-eq" onclick="calcEquals()">=</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- FILE MANAGER WINDOW -->
+  <div class="os-window hidden" id="win-files" style="left:120px;top:60px;width:720px;height:480px;">
+    <div class="win-titlebar" id="tb-files">
+      <div class="win-controls">
+        <button class="wc wc-close" onclick="closeWindow('files')">✕</button>
+        <button class="wc wc-min" onclick="minimizeWindow('files')">−</button>
+        <button class="wc wc-max">+</button>
+      </div>
+      <div class="win-title" style="margin-left:8px;color:#ccc;">📁 Dosya Yöneticisi</div>
+    </div>
+    <div class="win-content" style="display:flex;flex-direction:column;height:100%;background:#11111e;">
+      <div id="files-toolbar">
+        <button class="files-nav-btn" onclick="filesNav('..')">←</button>
+        <button class="files-nav-btn" onclick="filesLoad(currentFolder)">↺</button>
+        <input id="files-path" value="/home/emir" readonly>
+        <button class="files-nav-btn" onclick="openWindow('notepad')" title="Yeni Dosya">📝</button>
+      </div>
+      <div style="display:flex;flex:1;overflow:hidden;">
+        <div id="files-left">
+          <div class="fleft-section">Yerler</div>
+          <div class="ftree-item active" onclick="filesLoad('home')">🏠 Ana Klasör</div>
+          <div class="ftree-item" onclick="filesLoad('desktop')">🖥 Masaüstü</div>
+          <div class="ftree-item" onclick="filesLoad('documents')">📄 Belgeler</div>
+          <div class="ftree-item" onclick="filesLoad('downloads')">⬇ İndirmeler</div>
+          <div class="fleft-section">Sistem</div>
+          <div class="ftree-item" onclick="filesLoad('system')">⚙ Sistem</div>
+        </div>
+        <div id="files-main">
+          <div id="files-breadcrumb"></div>
+          <div class="fgrid" id="files-grid"></div>
+          <div id="files-statusbar">
+            <span id="fs-count">0 öğe</span>
+            <span id="fs-path">/home/emir</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TASK MANAGER WINDOW -->
+  <div class="os-window hidden" id="win-tasks" style="left:140px;top:70px;width:600px;height:440px;">
+    <div class="win-titlebar" id="tb-tasks">
+      <div class="win-controls">
+        <button class="wc wc-close" onclick="closeWindow('tasks')">✕</button>
+        <button class="wc wc-min" onclick="minimizeWindow('tasks')">−</button>
+        <button class="wc wc-max">+</button>
+      </div>
+      <div class="win-title" style="margin-left:8px;">📊 Görev Yöneticisi</div>
+    </div>
+    <div class="win-content" id="tasks-content">
+      <div id="tasks-tabs">
+        <div class="ttab active" onclick="tasksTab('perf',this)">Performans</div>
+        <div class="ttab" onclick="tasksTab('proc',this)">İşlemler</div>
+      </div>
+      <div id="tasks-body">
+        <div class="tasks-meters" id="tm-perf-section">
+          <div class="meter-card">
+            <div class="meter-title">🧠 CPU</div>
+            <div class="meter-val" id="tm-cpu">—</div>
+            <div class="mbar"><div class="mbar-fill" id="tm-cpu-bar" style="width:0%;background:linear-gradient(90deg,#7b7bff,#aa66ff)"></div></div>
+          </div>
+          <div class="meter-card">
+            <div class="meter-title">💾 RAM</div>
+            <div class="meter-val" id="tm-ram">—</div>
+            <div class="mbar"><div class="mbar-fill" id="tm-ram-bar" style="width:0%;background:linear-gradient(90deg,#00cc66,#00ff88)"></div></div>
+          </div>
+          <div class="meter-card">
+            <div class="meter-title">📡 Ağ</div>
+            <div class="meter-val" id="tm-net">192.168.1.100</div>
+            <div style="font-size:10px;color:#666;margin-top:4px;">eth0 — Bağlı</div>
+          </div>
+          <div class="meter-card">
+            <div class="meter-title">💿 Disk</div>
+            <div class="meter-val">41%</div>
+            <div class="mbar"><div class="mbar-fill" style="width:41%;background:linear-gradient(90deg,#ffaa00,#ff6600)"></div></div>
+          </div>
+        </div>
+        <div id="tm-proc-section" style="display:none;overflow-y:auto;max-height:300px;">
+          <table class="proc-table">
+            <thead><tr><th>PID</th><th>İşlem</th><th>CPU%</th><th>RAM</th><th>Durum</th></tr></thead>
+            <tbody id="tm-proc-body"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- NOTEPAD WINDOW -->
+  <div class="os-window hidden" id="win-notepad" style="left:160px;top:70px;width:580px;height:440px;">
+    <div class="win-titlebar" id="tb-notepad">
+      <div class="win-controls">
+        <button class="wc wc-close" onclick="closeWindow('notepad')">✕</button>
+        <button class="wc wc-min" onclick="minimizeWindow('notepad')">−</button>
+        <button class="wc wc-max">+</button>
+      </div>
+      <div class="win-title" style="margin-left:8px;color:#ccc;" id="notepad-title">📝 Not Defteri — Yeni Dosya</div>
+    </div>
+    <div class="win-content" id="notepad-content">
+      <div id="notepad-toolbar">
+        <button class="np-btn" onclick="notepadNew()">🗋 Yeni</button>
+        <button class="np-btn" onclick="notepadSave()">💾 Kaydet</button>
+        <button class="np-btn" onclick="notepadCopy()">📋 Kopyala</button>
+        <button class="np-btn" onclick="notepadClear()">🗑 Temizle</button>
+        <span style="flex:1"></span>
+        <select id="np-font" onchange="document.getElementById('notepad-area').style.fontFamily=this.value" style="background:#2a2a3e;color:#bbb;border:1px solid #444;border-radius:5px;padding:3px 6px;font-size:11px;">
+          <option value="'Courier New',monospace">Courier New</option>
+          <option value="sans-serif">Sans Serif</option>
+          <option value="Georgia,serif">Georgia</option>
+        </select>
+        <select id="np-size" onchange="document.getElementById('notepad-area').style.fontSize=this.value+'px'" style="background:#2a2a3e;color:#bbb;border:1px solid #444;border-radius:5px;padding:3px 6px;font-size:11px;">
+          <option value="11">11px</option>
+          <option value="13" selected>13px</option>
+          <option value="15">15px</option>
+          <option value="18">18px</option>
+        </select>
+      </div>
+      <textarea id="notepad-area" placeholder="Buraya yazmaya başlayın...&#10;&#10;• Ctrl+A ile tümünü seç&#10;• Kaydet butonuyla dosya indir" oninput="notepadUpdate()"></textarea>
+      <div id="notepad-statusbar">
+        <span id="np-chars">0 karakter</span>
+        <span id="np-lines">1 satır</span>
+        <span id="np-words">0 kelime</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- LOCK SCREEN -->
+  <div id="lock-screen">
+    <div id="lock-time"></div>
+    <div id="lock-date"></div>
+    <div id="lock-box">
+      <div id="lock-avatar">👤</div>
+      <div id="lock-user">Emir</div>
+      <input id="lock-pass" type="password" placeholder="Şifre girin..." onkeydown="if(event.key==='Enter')unlockScreen()">
+      <div id="lock-err">❌ Hatalı şifre!</div>
+      <button id="lock-btn" onclick="unlockScreen()">🔓 Kilidi Aç</button>
+      <div id="lock-hint">İpucu: Şifre "1234"</div>
+    </div>
+  </div>
+</div>
+
+<script>
+// --- BOOT ---
+const bootMessages = [
+  "Çekirdek yükleniyor...",
+  "Donanım başlatılıyor...",
+  "Grafik sistemi başlatılıyor...",
+  "Ağ yapılandırılıyor...",
+  "Servisler başlatılıyor...",
+  "Masaüstü hazırlanıyor..."
+];
+let bIdx = 0;
+const bInterval = setInterval(()=>{
+  document.getElementById('boot-status').textContent = bootMessages[bIdx++] || "";
+  if(bIdx >= bootMessages.length) clearInterval(bInterval);
+}, 330);
+setTimeout(()=>{
+  const bs = document.getElementById('boot-screen');
+  bs.style.opacity = '0';
+  setTimeout(()=>bs.remove(), 600);
+}, 2200);
+
+// --- CLOCK & UPTIME ---
+let startTime = Date.now();
+function updateClock() {
+  const now = new Date();
+  const h = String(now.getHours()).padStart(2,'0');
+  const m = String(now.getMinutes()).padStart(2,'0');
+  const d = now.toLocaleDateString('tr-TR',{day:'2-digit',month:'short'});
+  document.getElementById('taskbar-clock').innerHTML = `${h}:${m}<br><span style="font-size:10px;opacity:0.7">${d}</span>`;
+  const sec = Math.floor((Date.now()-startTime)/1000);
+  const ut = `${Math.floor(sec/3600)}:${String(Math.floor((sec%3600)/60)).padStart(2,'0')}:${String(sec%60).padStart(2,'0')}`;
+  const el = document.getElementById('si-uptime');
+  if(el) el.textContent = ut;
+  const de = document.getElementById('si-date');
+  if(de) de.textContent = now.toLocaleDateString('tr-TR');
+  const bu = document.getElementById('bat-uptime');
+  if(bu) bu.textContent = ut;
+  const bd = document.getElementById('bat-date');
+  if(bd) bd.textContent = now.toLocaleString('tr-TR');
+}
+updateClock(); setInterval(updateClock, 1000);
+
+// --- BATTERY ---
+let batteryPopupOpen = false;
+async function toggleBattery() {
+  const popup = document.getElementById('battery-popup');
+  batteryPopupOpen = !batteryPopupOpen;
+  popup.style.display = batteryPopupOpen ? 'block' : 'none';
+  if(!batteryPopupOpen) return;
+  try {
+    const bat = await navigator.getBattery();
+    const pct = Math.round(bat.level * 100);
+    document.getElementById('bat-pct').textContent = pct + '%';
+    document.getElementById('bat-bar').style.width = pct + '%';
+    document.getElementById('bat-bar').style.background = pct < 20 ? '#ff4444' : pct < 50 ? '#ffaa00' : 'linear-gradient(90deg,#00cc66,#00ff88)';
+    document.getElementById('bat-charging').textContent = bat.charging ? '⚡ Şarj Oluyor' : '🔋 Pilde';
+  } catch(e) {
+    document.getElementById('bat-pct').textContent = 'API Yok';
+    document.getElementById('bat-charging').textContent = 'Desteklenmiyor';
+    document.getElementById('bat-bar').style.width = '70%';
+  }
+  const mem = performance.memory;
+  if(mem) document.getElementById('bat-mem').textContent = Math.round(mem.usedJSHeapSize/1048576) + ' MB';
+}
+document.addEventListener('click', e => {
+  const popup = document.getElementById('battery-popup');
+  const clock = document.getElementById('taskbar-clock');
+  if(batteryPopupOpen && !popup.contains(e.target) && !clock.contains(e.target)) {
+    batteryPopupOpen = false; popup.style.display = 'none';
+  }
+});
+
+// --- WINDOW MANAGEMENT ---
+let zTop = 200;
+let taskbarApps = {};
+let selectedWp = null;
+
+function openWindow(name) {
+  const win = document.getElementById('win-' + name);
+  if(!win) return;
+  win.classList.remove('hidden');
+  win.style.zIndex = ++zTop;
+  makeDraggable(win, document.getElementById('tb-' + name));
+  
+  // Taskbar
+  if(!taskbarApps[name]) {
+    const icons = {terminal:'🖥', browser:'🌐', settings:'⚙', sysinfo:'ℹ'};
+    const labels = {terminal:'Terminal', browser:'Tarayıcı', settings:'Ayarlar', sysinfo:'Sistem Bilgisi'};
+    const btn = document.createElement('div');
+    btn.className = 'tb-app active';
+    btn.id = 'tb-btn-' + name;
+    btn.innerHTML = `${icons[name]||'📄'} ${labels[name]||name}`;
+    btn.onclick = () => toggleWindow(name);
+    document.getElementById('taskbar-apps').appendChild(btn);
+    taskbarApps[name] = btn;
+  }
+  taskbarApps[name].classList.add('active');
+}
+
+function closeWindow(name) {
+  const win = document.getElementById('win-' + name);
+  if(win) win.classList.add('hidden');
+  if(taskbarApps[name]) {
+    taskbarApps[name].remove();
+    delete taskbarApps[name];
+  }
+}
+
+function minimizeWindow(name) {
+  const win = document.getElementById('win-' + name);
+  if(win) win.classList.add('hidden');
+  if(taskbarApps[name]) taskbarApps[name].classList.remove('active');
+}
+
+function toggleWindow(name) {
+  const win = document.getElementById('win-' + name);
+  if(!win) return;
+  if(win.classList.contains('hidden')) {
+    win.classList.remove('hidden');
+    win.style.zIndex = ++zTop;
+    taskbarApps[name] && taskbarApps[name].classList.add('active');
+  } else {
+    win.classList.add('hidden');
+    taskbarApps[name] && taskbarApps[name].classList.remove('active');
+  }
+}
+
+function makeDraggable(win, handle) {
+  if(!handle || handle._drag) return;
+  handle._drag = true;
+  let ox, oy;
+  handle.addEventListener('mousedown', e => {
+    win.style.zIndex = ++zTop;
+    ox = e.clientX - win.offsetLeft;
+    oy = e.clientY - win.offsetTop;
+    document.addEventListener('mousemove', onMove);
+    document.addEventListener('mouseup', () => document.removeEventListener('mousemove', onMove), {once:true});
+  });
+  function onMove(e) {
+    win.style.left = (e.clientX - ox) + 'px';
+    win.style.top  = (e.clientY - oy) + 'px';
+  }
+}
+
+// --- TERMINAL ---
+const termHistory = [];
+let histIdx = -1;
+function handleTermInput(e) {
+  const input = document.getElementById('term-input');
+  if(e.key === 'Enter') {
+    const cmd = input.value.trim();
+    if(!cmd) return;
+    termHistory.unshift(cmd); histIdx = -1;
+    addTermLine(`<span style="color:#7b7bff">winos@EGOS</span>:<span style="color:#00aaff">~</span>$ ${cmd}`);
+    processCmd(cmd);
+    input.value = '';
+    e.preventDefault();
+  } else if(e.key === 'ArrowUp') {
+    histIdx = Math.min(histIdx+1, termHistory.length-1);
+    input.value = termHistory[histIdx] || '';
+  } else if(e.key === 'ArrowDown') {
+    histIdx = Math.max(histIdx-1, -1);
+    input.value = histIdx >= 0 ? termHistory[histIdx] : '';
+  }
+}
+function addTermLine(html) {
+  const div = document.createElement('div');
+  div.className = 'term-line';
+  div.innerHTML = html;
+  const inputLine = document.getElementById('term-input-line');
+  document.getElementById('terminal-content').insertBefore(div, inputLine);
+  document.getElementById('terminal-content').scrollTop = 9999;
+}
+function processCmd(cmd) {
+  const now = new Date();
+  const sec = Math.floor((Date.now()-startTime)/1000);
+  // echo
+  if(cmd.startsWith('echo ')) { addTermLine(`<span style="color:#eee">${cmd.substring(5)}</span>`); return; }
+  // cat
+  if(cmd.startsWith('cat ')) { addTermLine(`<span style="color:#ffaa55">cat: ${cmd.substring(4)}: İzin reddedildi</span>`); return; }
+  // mkdir
+  if(cmd.startsWith('mkdir ')) { addTermLine(`<span style="color:#00ff88">Dizin oluşturuldu: ${cmd.substring(6)}</span>`); return; }
+  // rm
+  if(cmd.startsWith('rm ')) { addTermLine(`<span style="color:#ff5555">Silindi: ${cmd.substring(3)}</span>`); return; }
+  // open (browser'ı aç)
+  if(cmd.startsWith('open ')) { openWindow('browser'); browserNav(cmd.substring(5)); addTermLine(`<span style="color:#00ff88">Tarayıcıda açılıyor...</span>`); return; }
+  // neofetch
+  if(cmd === 'neofetch') {
+    addTermLine(`<span style="color:#aa88ff">        ██     </span><span style="color:#eee"> OS: EGOS 1.0.0</span>`);
+    addTermLine(`<span style="color:#aa88ff">      ██████   </span><span style="color:#eee"> Kernel: EGOS-Kernel</span>`);
+    addTermLine(`<span style="color:#aa88ff">    ██████████ </span><span style="color:#eee"> Uptime: ${Math.floor(sec/60)} dk</span>`);
+    addTermLine(`<span style="color:#aa88ff">   ████████████</span><span style="color:#eee"> Shell: EGOS-sh</span>`);
+    addTermLine(`<span style="color:#aa88ff">    ██████████ </span><span style="color:#eee"> Resolution: ${screen.width}x${screen.height}</span>`);
+    addTermLine(`<span style="color:#aa88ff">  Geliştirici: Emir</span>`);
+    return;
+  }
+  const cmds = {
+    'help': `<span style="color:#aa88ff">Kullanılabilir komutlar:</span><br>help, clear, uname, uname -a, whoami, date, echo, ls, ls -la, uptime, pwd, hostname, ps, df, free, ifconfig, reboot, neofetch, open [url], mkdir [dizin], rm [dosya], cat [dosya]`,
+    'uname': 'EGOS 1.0.0',
+    'uname -a': 'EGOS 1.0.0 EGOS-Kernel #1 SMP x86_64 GNU/EGOS',
+    'uname -r': 'EGOS-Kernel-1.0.0',
+    'whoami': '<span style="color:#00ff88">emir</span>',
+    'id': 'uid=1000(emir) gid=1000(emir) groups=1000(emir),4(adm),27(sudo)',
+    'date': now.toLocaleString('tr-TR'),
+    'pwd': '/home/emir',
+    'hostname': 'EGOS-pc',
+    'ls': '<span style="color:#88aaff">Masaüstü/</span>  <span style="color:#88aaff">Belgeler/</span>  <span style="color:#88aaff">İndirmeler/</span>  kernel.elf  EGOS.iso  index.html',
+    'ls -la': 'toplam 48<br>drwxr-xr-x emir emir 4096 <span style="color:#88aaff">Masaüstü</span><br>drwxr-xr-x emir emir 4096 <span style="color:#88aaff">Belgeler</span><br>-rw-r--r-- emir emir 162304 <span style="color:#eee">kernel.elf</span><br>-rw-r--r-- emir emir 2097152 <span style="color:#eee">EGOS.iso</span>',
+    'uptime': `${Math.floor(sec/3600)}:${String(Math.floor((sec%3600)/60)).padStart(2,'0')} up, load average: 0.12, 0.08, 0.05`,
+    'ps': 'PID  CMD<br>  1  init<br>  2  kernel<br> 42  EGOS-gui<br> 99  EGOS-sh',
+    'ps aux': 'USER  PID  %CPU  %MEM  CMD<br>emir    1   0.0   0.1  init<br>emir    2   0.2   1.2  kernel<br>emir   42   1.5   8.4  EGOS-gui',
+    'df': 'Dosya Sistemi   Boyut  Kullanılan  Boş  Kullanım%  Bağlantı<br>/dev/sda1       20G    8.2G       11.8G    41%        /',
+    'df -h': 'Dosya Sistemi   Boyut  Kullanılan  Boş  Kullanım%<br>/dev/sda1       20G    8.2G       11.8G    41%',
+    'free': '              toplam    kullanılan    boş<br>Bellek:      1048576      428032    620544<br>Takas:        524288           0    524288',
+    'free -h': '              toplam    kullanılan    boş<br>Bellek:         1.0G        418M      606M',
+    'ifconfig': 'eth0: flags=4163  mtu 1500<br>      inet 192.168.1.100  netmask 255.255.255.0<br>      ether aa:bb:cc:dd:ee:ff<br>lo: flags=73  mtu 65536<br>      inet 127.0.0.1  netmask 255.0.0.0',
+    'reboot': 'REBOOT',
+    'clear': 'CLEAR',
+    'exit': 'EXIT',
+    'history': termHistory.map((c,i)=>`${termHistory.length-i}  ${c}`).join('<br>')
+  };
+  if(cmds[cmd] === 'CLEAR') { document.getElementById('terminal-content').querySelectorAll('.term-line').forEach(l=>l.remove()); return; }
+  if(cmds[cmd] === 'REBOOT') { document.getElementById('terminal-content').querySelectorAll('.term-line').forEach(l=>l.remove()); addTermLine('<span style="color:#ffaa00">Sistem yeniden başlatılıyor...</span>'); setTimeout(()=>location.reload(),1500); return; }
+  if(cmds[cmd] === 'EXIT') { closeWindow('terminal'); return; }
+  addTermLine(`<span style="color:#eee">${cmds[cmd] !== undefined ? cmds[cmd] : `<span style="color:#ff6666">bash: ${cmd}: komut bulunamadı. 'help' yazarak komut listesine bakın.</span>`}</span>`);
+}
+
+// --- SETTINGS ---
+function setSettingsPage(page, el) {
+  document.querySelectorAll('.settings-item').forEach(i => i.classList.remove('active'));
+  el.classList.add('active');
+  const main = document.getElementById('settings-main');
+  if(page === 'about') {
+    main.innerHTML = '<h2>Hakkımda</h2><p style="margin-bottom:16px">EGOS İşletim Sistemi</p><div style="font-size:13px;color:#333"><b>Sürüm:</b> 1.0.0<br><b>Geliştirici:</b> Emir<br><b>Tarih:</b> 2026<br><br>EGOS, sıfırdan geliştirilmiş modern bir işletim sistemi simülasyon projesidir. HTML/CSS/JS + Bare Metal Kernel içerir.</div>';
+  } else if(page === 'theme') {
+    main.innerHTML = '<h2>Tema</h2><p>Sistem temasını seçin.</p><div style="display:flex;gap:12px"><div onclick="document.documentElement.style.filter=\'\'" style="width:60px;height:40px;border-radius:8px;background:linear-gradient(135deg,#2d1b8e,#0d0540);cursor:pointer;border:3px solid #5533ff"></div><div onclick="document.documentElement.style.filter=\'hue-rotate(120deg)\'" style="width:60px;height:40px;border-radius:8px;background:linear-gradient(135deg,#145214,#052805);cursor:pointer"></div><div onclick="document.documentElement.style.filter=\'hue-rotate(200deg)\'" style="width:60px;height:40px;border-radius:8px;background:linear-gradient(135deg,#522814,#200502);cursor:pointer"></div></div>';
+  } else if(page === 'other') {
+    main.innerHTML = '<h2>Diğer</h2><p>Ek sistem ayarları.</p><div style="font-size:13px;color:#555">Dil: Türkçe<br>Saat Dilimi: Europe/Istanbul<br>Ekran Çözünürlüğü: '+window.screen.width+'x'+window.screen.height+'</div>';
+  } else {
+    main.innerHTML = `<h2>Duvar Kağıdı Seç</h2><p>Bir duvar kağıdı seçerek masaüstünüzün arka planını değiştirebilirsiniz.</p><div class="wp-grid">
+      <div class="wp-item selected" style="background:radial-gradient(ellipse at 30% 40%,#2d1b8e,#1a0a6e,#0d0540)" onclick="selectWp(this,'radial-gradient(ellipse at 30% 40%,#2d1b8e,#1a0a6e,#0d0540)')"><div class="wp-label">Varsayılan</div></div>
+      <div class="wp-item" style="background:linear-gradient(135deg,#0f2027,#203a43,#2c5364)" onclick="selectWp(this,'linear-gradient(135deg,#0f2027,#203a43,#2c5364)')"><div class="wp-label">Okyanus</div></div>
+      <div class="wp-item" style="background:linear-gradient(135deg,#1a1a2e,#16213e,#0f3460)" onclick="selectWp(this,'linear-gradient(135deg,#1a1a2e,#16213e,#0f3460)')"><div class="wp-label">Gece Mavisi</div></div>
+      <div class="wp-item" style="background:linear-gradient(135deg,#134e5e,#71b280)" onclick="selectWp(this,'linear-gradient(135deg,#134e5e,#71b280)')"><div class="wp-label">Deniz Yeşili</div></div>
+      <div class="wp-item" style="background:linear-gradient(135deg,#c94b4b,#4b134f)" onclick="selectWp(this,'linear-gradient(135deg,#c94b4b,#4b134f)')"><div class="wp-label">Kan Kırmızısı</div></div>
+      <div class="wp-item" style="background:linear-gradient(135deg,#e96c7a,#a855a3,#6c63ff)" onclick="selectWp(this,'linear-gradient(135deg,#e96c7a,#a855a3,#6c63ff)')"><div class="wp-label">Gece Batısı</div></div>
+      <div class="wp-item" style="background:linear-gradient(135deg,#1565c0,#42a5f5)" onclick="selectWp(this,'linear-gradient(135deg,#1565c0,#42a5f5)')"><div class="wp-label">Açık Mavi</div></div>
+      <div class="wp-item" style="background:linear-gradient(135deg,#f39c12,#f1c40f)" onclick="selectWp(this,'linear-gradient(135deg,#f39c12,#f1c40f)')"><div class="wp-label">Altın</div></div>
+    </div><div class="wp-btn-row">
+      <span style="font-size:12px;color:#666;flex:1;">Özel Renk:</span>
+      <input type="color" id="customColor" value="#2d1b8e" style="width:36px;height:28px;border:none;cursor:pointer;border-radius:4px;">
+      <button class="wp-btn wp-btn-cancel" onclick="closeWindow('settings')">İptal</button>
+      <button class="wp-btn wp-btn-apply" onclick="applyWallpaper()">Uygula</button>
+    </div>`;
+  }
+}
+
+function selectWp(el, bg) {
+  document.querySelectorAll('.wp-item').forEach(i => i.classList.remove('selected'));
+  el.classList.add('selected');
+  selectedWp = bg;
+}
+
+function applyWallpaper() {
+  const customColor = document.getElementById('customColor');
+  const bg = selectedWp || `linear-gradient(135deg,${customColor?.value || '#2d1b8e'},#0d0540)`;
+  document.getElementById('desktop').style.background = bg;
+}
+
+// --- BROWSER FUNCTIONS ---
+// Detect if running in WebView2 (native app) vs plain browser
+const isNativeApp = typeof window.chrome !== 'undefined' && typeof window.chrome.webview !== 'undefined';
+
+function sendToHost(msg) {
+  if(isNativeApp) window.chrome.webview.postMessage(msg);
+}
+
+// Host sends back navigation updates
+if(isNativeApp) {
+  window.chrome.webview.addEventListener('message', e => {
+    const data = e.data;
+    if(data.startsWith('NAV_DONE|')) {
+      const parts = data.split('|');
+      const url = parts[1] || '';
+      const title = parts[2] || 'Tarayıcı';
+      const urlEl = document.getElementById('browser-url');
+      if(urlEl) urlEl.value = url;
+      const titleEl = document.querySelector('#win-browser .win-title');
+      if(titleEl) titleEl.textContent = '🌐 ' + title.substring(0,40);
+    }
+  });
+}
+
+function browserGo() {
+  let url = document.getElementById('browser-url').value.trim();
+  if(!url) return;
+  if(!url.startsWith('http') && !url.includes('.')) {
+    url = 'https://duckduckgo.com/?q=' + encodeURIComponent(url);
+  } else if(!url.startsWith('http')) {
+    url = 'https://' + url;
+  }
+  browserNav(url);
+}
+
+function browserNav(url) {
+  document.getElementById('browser-url').value = url;
+  if(isNativeApp) {
+    // Use real WebView2 overlay in native app
+    document.getElementById('browser-frame').style.display='none';
+    document.getElementById('browser-iframe').style.display='none';
+    sendToHost('BROWSER_OPEN|' + url);
+  } else {
+    // Fallback: iframe for plain browser
+    document.getElementById('browser-frame').style.display='none';
+    const iframe = document.getElementById('browser-iframe');
+    iframe.style.display='block';
+    iframe.src = url;
+  }
+}
+
+function browserBack() {
+  if(isNativeApp) sendToHost('BROWSER_BACK');
+  else document.getElementById('browser-iframe').contentWindow?.history.back();
+}
+function browserForward() {
+  if(isNativeApp) sendToHost('BROWSER_FORWARD');
+  else document.getElementById('browser-iframe').contentWindow?.history.forward();
+}
+function browserReload() {
+  if(isNativeApp) sendToHost('BROWSER_RELOAD');
+  else { const f=document.getElementById('browser-iframe'); if(f)f.src=f.src; }
+}
+
+// When browser window closes, also close the overlay
+const _origClose2 = window.closeWindow;
+window.closeWindow = function(name) {
+  if(name==='browser') sendToHost('BROWSER_CLOSE');
+  if(typeof _origClose2==='function') _origClose2(name);
+  else {
+    const win = document.getElementById('win-'+name);
+    if(win) win.classList.add('hidden');
+    if(taskbarApps[name]) { taskbarApps[name].remove(); delete taskbarApps[name]; }
+  }
+};
+
+// --- CALCULATOR ---
+let calcCurrent='0',calcPrev='',calcOperator='',calcNewNum=true;
+function calcUpdate(){document.getElementById('calc-main').textContent=calcCurrent;document.getElementById('calc-sub').textContent=calcPrev&&calcOperator?`${calcPrev} ${calcOperator}`:'';}
+function calcNum(n){if(calcNewNum){calcCurrent=n;calcNewNum=false;}else calcCurrent=calcCurrent==='0'?n:calcCurrent+n;calcUpdate();}
+function calcDot(){if(calcNewNum){calcCurrent='0.';calcNewNum=false;}else if(!calcCurrent.includes('.'))calcCurrent+='.';calcUpdate();}
+function calcOp(op){if(calcPrev&&calcOperator&&!calcNewNum)calcEquals();calcPrev=calcCurrent;calcOperator=op;calcNewNum=true;calcUpdate();}
+function calcEquals(){if(!calcPrev||!calcOperator)return;const a=parseFloat(calcPrev),b=parseFloat(calcCurrent);let r=0;if(calcOperator==='÷')r=b===0?'Hata':a/b;else if(calcOperator==='×')r=a*b;else if(calcOperator==='−')r=a-b;else r=a+b;calcCurrent=String(Math.round(r*1e10)/1e10);calcPrev='';calcOperator='';calcNewNum=true;calcUpdate();}
+function calcClear(){calcCurrent='0';calcPrev='';calcOperator='';calcNewNum=true;calcUpdate();}
+function calcSign(){calcCurrent=String(-parseFloat(calcCurrent));calcUpdate();}
+function calcPct(){calcCurrent=String(parseFloat(calcCurrent)/100);calcUpdate();}
+
+// --- FILE MANAGER ---
+let currentFolder='home';
+const fileDB={
+  home:[{icon:'📁',name:'Masaüstü',type:'folder',target:'desktop'},{icon:'📁',name:'Belgeler',type:'folder',target:'documents'},{icon:'📁',name:'İndirmeler',type:'folder',target:'downloads'},{icon:'💻',name:'kernel.elf',type:'file'},{icon:'💿',name:'EGOS.iso',type:'file'},{icon:'🌐',name:'index.html',type:'file'}],
+  desktop:[{icon:'📁',name:'..',type:'folder',target:'home'},{icon:'🗒',name:'notlar.txt',type:'file'},{icon:'🖼',name:'duvar.png',type:'file'}],
+  documents:[{icon:'📁',name:'..',type:'folder',target:'home'},{icon:'📄',name:'rapor.pdf',type:'file'},{icon:'📊',name:'veri.xlsx',type:'file'},{icon:'📝',name:'readme.md',type:'file'}],
+  downloads:[{icon:'📁',name:'..',type:'folder',target:'home'},{icon:'📦',name:'setup.exe',type:'file'},{icon:'🎵',name:'muzik.mp3',type:'file'}],
+  system:[{icon:'📁',name:'..',type:'folder',target:'home'},{icon:'⚙',name:'kernel',type:'file'},{icon:'📜',name:'boot.cfg',type:'file'}]
+};
+const folderPaths={home:'/home/emir',desktop:'/home/emir/Masaüstü',documents:'/home/emir/Belgeler',downloads:'/home/emir/İndirmeler',system:'/sys'};
+function filesLoad(folder){
+  currentFolder=folder;
+  document.getElementById('files-path').value=folderPaths[folder]||'/';
+  const items=fileDB[folder]||[];
+  document.getElementById('files-grid').innerHTML=items.map(f=>`<div class="fitem" onclick="${f.type==='folder'?`filesLoad('${f.target||'home'}')`:''}"><div class="ficon">${f.icon}</div><div class="fname">${f.name}</div></div>`).join('');
+  document.getElementById('files-statusbar').textContent=`${items.length} öğe`;
+}
+function filesNav(){filesLoad('home');}
+setTimeout(()=>filesLoad('home'),200);
+
+// --- TASK MANAGER ---
+let tmInterval=null;
+const procs=[{pid:1,name:'init',ram:'1 MB'},{pid:2,name:'EGOS-kernel',ram:'12 MB'},{pid:42,name:'EGOS-gui',ram:'84 MB'},{pid:99,name:'EGOS-sh',ram:'4 MB'},{pid:120,name:'network-mgr',ram:'16 MB'}];
+function tasksTab(tab,el){
+  document.querySelectorAll('.ttab').forEach(t=>t.classList.remove('active'));el.classList.add('active');
+  document.getElementById('tm-perf-section').style.display=tab==='perf'?'grid':'none';
+  document.getElementById('tm-proc-section').style.display=tab==='proc'?'block':'none';
+  if(tab==='proc')document.getElementById('tm-proc-body').innerHTML=procs.map(p=>`<tr><td>${p.pid}</td><td>${p.name}</td><td>${(Math.random()*3).toFixed(1)}%</td><td>${p.ram}</td><td style="color:#00ff88">Çalışıyor</td></tr>`).join('');
+}
+function updateTM(){
+  const cpu=Math.round(5+Math.random()*20);
+  const e=document.getElementById('tm-cpu');if(e){e.textContent=cpu+'%';document.getElementById('tm-cpu-bar').style.width=cpu+'%';}
+  const mem=performance.memory;const rp=mem?Math.round(mem.usedJSHeapSize/mem.jsHeapSizeLimit*100):30;
+  const r=document.getElementById('tm-ram');if(r){r.textContent=rp+'%';document.getElementById('tm-ram-bar').style.width=rp+'%';}
+}
+
+// Override openWindow/closeWindow to handle tasks
+const _openWin=openWindow;
+window.openWindow=function(name){_openWin(name);if(name==='tasks'){updateTM();tmInterval=setInterval(updateTM,1500);}if(name==='files')filesLoad(currentFolder);};
+const _closeWin=closeWindow;
+window.closeWindow=function(name){_closeWin(name);if(name==='tasks'&&tmInterval){clearInterval(tmInterval);tmInterval=null;}};
+
+// --- LOCK SCREEN ---
+function lockScreen(){
+  document.getElementById('lock-screen').classList.add('visible');
+  document.getElementById('lock-pass').value='';
+  document.getElementById('lock-err').style.display='none';
+  updateLockTime();
+  setTimeout(()=>document.getElementById('lock-pass').focus(),300);
+}
+function unlockScreen(){
+  if(document.getElementById('lock-pass').value==='1234'){
+    document.getElementById('lock-screen').classList.remove('visible');
+  } else {
+    document.getElementById('lock-err').style.display='block';
+    document.getElementById('lock-pass').value='';
+    setTimeout(()=>document.getElementById('lock-err').style.display='none',2000);
+  }
+}
+function updateLockTime(){
+  const now=new Date();
+  const lt=document.getElementById('lock-time');const ld=document.getElementById('lock-date');
+  if(lt)lt.textContent=`${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}`;
+  if(ld)ld.textContent=now.toLocaleDateString('tr-TR',{weekday:'long',day:'numeric',month:'long'});
+}
+setInterval(updateLockTime,1000);
+
+// --- NOTEPAD ---
+let notepadSaved = false;
+function notepadUpdate() {
+  const txt = document.getElementById('notepad-area').value;
+  document.getElementById('np-chars').textContent = txt.length + ' karakter';
+  document.getElementById('np-lines').textContent = txt.split('\n').length + ' satır';
+  document.getElementById('np-words').textContent = (txt.trim() ? txt.trim().split(/\s+/).length : 0) + ' kelime';
+  document.getElementById('notepad-title').textContent = '📝 Not Defteri — Yeni Dosya *';
+}
+function notepadNew() {
+  if(document.getElementById('notepad-area').value && !confirm('Kaydedilmemiş değişiklikler var. Devam?')) return;
+  document.getElementById('notepad-area').value = '';
+  document.getElementById('notepad-title').textContent = '📝 Not Defteri — Yeni Dosya';
+  notepadUpdate();
+}
+function notepadSave() {
+  const txt = document.getElementById('notepad-area').value;
+  const blob = new Blob([txt], {type:'text/plain;charset=utf-8'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'not-' + new Date().toLocaleDateString('tr-TR').replace(/\./g,'-') + '.txt';
+  a.click();
+  document.getElementById('notepad-title').textContent = '📝 Not Defteri — ' + a.download;
+}
+function notepadCopy() {
+  navigator.clipboard.writeText(document.getElementById('notepad-area').value).then(()=>{
+    const b = document.querySelector('.np-btn:nth-child(3)');
+    const orig = b.textContent; b.textContent = '✅ Kopyalandı!';
+    setTimeout(()=>b.textContent=orig, 1500);
+  }).catch(()=>{
+    document.getElementById('notepad-area').select();
+    document.execCommand('copy');
+  });
+}
+function notepadClear() {
+  if(confirm('Tüm metin silinsin mi?')) { document.getElementById('notepad-area').value=''; notepadUpdate(); }
+}
+
+// --- UPDATE FILESLOAD to use new dark UI ---
+function filesLoad(folder) {
+  currentFolder = folder;
+  const paths = {home:'/home/emir',desktop:'/home/emir/Masaüstü',documents:'/home/emir/Belgeler',downloads:'/home/emir/İndirmeler',system:'/sys'};
+  const pathEl = document.getElementById('files-path');
+  if(pathEl) pathEl.value = paths[folder]||'/';
+  // Update sidebar active
+  document.querySelectorAll('.ftree-item').forEach(i=>i.classList.remove('active'));
+  // Breadcrumb
+  const bc = document.getElementById('files-breadcrumb');
+  if(bc) {
+    const parts = (paths[folder]||'/').split('/');
+    bc.innerHTML = parts.filter(Boolean).map((p,i,a)=>
+      `<span class="fbcrumb">${p}</span>${i<a.length-1?' › ':''}`
+    ).join('');
+  }
+  const items = fileDB[folder]||[];
+  const grid = document.getElementById('files-grid');
+  if(grid) grid.innerHTML = items.map(f=>
+    `<div class="fitem" onclick="${f.type==='folder'?`filesLoad('${f.target||'home'}')`:''}">
+      <div class="ficon">${f.icon}</div>
+      <div class="fname">${f.name}</div>
+    </div>`
+  ).join('');
+  const fc = document.getElementById('fs-count');
+  if(fc) fc.textContent = items.length + ' öğe';
+  const fp = document.getElementById('fs-path');
+  if(fp) fp.textContent = paths[folder]||'/';
+}
+function filesNav() { filesLoad('home'); }
+</script>
+</body>
+</html>
